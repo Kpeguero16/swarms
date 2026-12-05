@@ -65,7 +65,8 @@ _JUDGE_REPORT_SCHEMA = _to_schema(JudgeReport)
 PLANNER_ROLE = "Planner"
 DIRECTOR_ROLE = "Director"
 JUDGE_ROLE = "JudgeAgent"
-SYSTEM_ROLE = "System"
+# Not System, which messages_for drops, so the judge and workers receive these notices
+EVENT_ROLE = "Swarm"
 
 
 class HierarchicalSwarm:
@@ -733,8 +734,8 @@ class HierarchicalSwarm:
         return agent.run(*args, task=task, **run_kwargs)
 
     def _system_note(self, content: str) -> None:
-        """Record a system message in the shared conversation."""
-        self.conversation.add(role=SYSTEM_ROLE, content=content)
+        """Record a swarm notice in the shared conversation."""
+        self.conversation.add(role=EVENT_ROLE, content=content)
 
     def _record_failure(
         self,
