@@ -1336,6 +1336,25 @@ def test_one_agent_runs_its_orders_one_at_a_time():
     assert not worker.overlapped
 
 
+def test_worker_team_brief_names_the_team_and_the_other_orders():
+    names = ("Researcher", "Writer")
+    workers = [RecordingAgent(name, ["a", "b"]) for name in names]
+    swarm = make_recovery_swarm(StubAgent("Director", []), workers)
+    orders = _orders(
+        ("Researcher", "find facts"), ("Writer", "sum up")
+    )
+
+    swarm.execute_orders(orders.orders)
+    swarm.worker_team_brief = True
+    swarm.execute_orders(orders.orders)
+
+    off, on = (call["task"] for call in workers[1].received)
+    assert off == "sum up"
+    assert "- Researcher: Researcher test agent" in on
+    assert "- Researcher: find facts" in on
+    assert on.count("sum up") == 1 and on.endswith("sum up")
+
+
 def test_workers_receive_the_image_and_keyword_arguments():
     worker = RecordingAgent("Worker", ["done"])
     swarm = make_recovery_swarm(

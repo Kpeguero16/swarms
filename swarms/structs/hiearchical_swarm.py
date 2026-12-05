@@ -107,6 +107,8 @@ class HierarchicalSwarm:
         max_agent_retries: Retries per failed order.
         max_reassignment_attempts: Recovery attempts.
         channel: Shared channel for agents.
+        worker_team_brief: Send each worker the team roster and the
+            other orders in its step, ahead of its own order.
         *args: Reserved positional arguments.
         **kwargs: Reserved keyword arguments.
 
@@ -144,6 +146,7 @@ class HierarchicalSwarm:
         max_agent_retries: int = 1,
         max_reassignment_attempts: int = 1,
         channel: Optional[CommsChannel] = None,
+        worker_team_brief: bool = False,
         *args,
         **kwargs,
     ):
@@ -180,6 +183,7 @@ class HierarchicalSwarm:
         self.director_top_p = overrides.get("top_p", director_top_p)
         self.max_agent_retries = max_agent_retries
         self.max_reassignment_attempts = max_reassignment_attempts
+        self.worker_team_brief = worker_team_brief
         self.planning_enabled = planning_enabled
         self.autosave = autosave
         self.verbose = verbose
@@ -732,6 +736,34 @@ class HierarchicalSwarm:
 
         return agent.run(*args, task=task, **run_kwargs)
 
+    def _team_brief(
+        self, orders: List[HierarchicalOrder], index: int
+    ) -> str:
+        """Build a worker's task with its team and the step's other orders.
+
+        Args:
+            orders: The orders of the current batch.
+            index: Position of the worker's own order in orders.
+
+        Returns:
+            The roster, the other orders, then the worker's own order.
+        """
+        team = "\n".join(
+            f"- {agent.name}: {getattr(agent, 'description', '')}"
+            for agent in self.agents
+        )
+        others = "\n".join(
+            f"- {order.agent_name}: {order.task}"
+            for position, order in enumerate(orders)
+            if position != index
+        )
+
+        return (
+            f"Your team:\n{team}\n\n"
+            f"Other orders in this step:\n{others or '- none'}\n\n"
+            f"Your order:\n{orders[index].task}"
+        )
+
     def _system_note(self, content: str) -> None:
         """Record a system message in the shared conversation."""
         self.conversation.add(role=SYSTEM_ROLE, content=content)
@@ -957,12 +989,17 @@ class HierarchicalSwarm:
                     results[index] = (failure, failure)
                     continue
 
+                task = (
+                    self._team_brief(pending, index)
+                    if self.worker_team_brief
+                    else order.task
+                )
                 last_error = None
                 for attempt in range(1, attempts + 1):
                     try:
                         output = self._run_worker(
                             order.agent_name,
-                            order.task,
+                            task,
                             *args,
                             **kwargs,
                         )
