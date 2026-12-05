@@ -1339,14 +1339,17 @@ def test_one_agent_runs_its_orders_one_at_a_time():
 def test_worker_team_brief_names_the_team_and_the_other_orders():
     names = ("Researcher", "Writer")
     workers = [RecordingAgent(name, ["a", "b"]) for name in names]
-    swarm = make_recovery_swarm(StubAgent("Director", []), workers)
     orders = _orders(
         ("Researcher", "find facts"), ("Writer", "sum up")
     )
 
-    swarm.execute_orders(orders.orders)
-    swarm.worker_team_brief = True
-    swarm.execute_orders(orders.orders)
+    for brief in (False, True):
+        swarm = make_recovery_swarm(
+            StubAgent("Director", []),
+            workers,
+            worker_team_brief=brief,
+        )
+        swarm.execute_orders(orders.orders)
 
     off, on = (call["task"] for call in workers[1].received)
     assert off == "sum up"

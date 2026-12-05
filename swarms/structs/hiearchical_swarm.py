@@ -107,9 +107,9 @@ class HierarchicalSwarm:
         max_agent_retries: Retries per failed order.
         max_reassignment_attempts: Recovery attempts.
         channel: Shared channel for agents.
+        *args: Reserved positional arguments.
         worker_team_brief: Send each worker the team roster and the
             other orders in its step, ahead of its own order.
-        *args: Reserved positional arguments.
         **kwargs: Reserved keyword arguments.
 
     Raises:
@@ -146,8 +146,8 @@ class HierarchicalSwarm:
         max_agent_retries: int = 1,
         max_reassignment_attempts: int = 1,
         channel: Optional[CommsChannel] = None,
-        worker_team_brief: bool = False,
         *args,
+        worker_team_brief: bool = False,
         **kwargs,
     ):
 
